@@ -37,7 +37,29 @@ function openProgram(id){const p=programs.find(p=>p.id===id);if(!p)return;active
  if(p.type==='web'){$('external').href=p.url;if(!sessions.has(id)){const iframe=node('iframe',null,'frame');iframe.title=p.name;iframe.src=p.url;iframe.setAttribute('allow','fullscreen; clipboard-write');$('frames').append(iframe);sessions.set(id,iframe)}sessions.get(id).hidden=false;}
  else{renderDownloads(p);}
  mark();if(matchMedia('(max-width:760px)').matches)setMenu(false);$('programTitle').focus();}
-function renderDownloads(p){const box=$('downloads');box.replaceChildren(node('h2',p.name),node('p',p.desktopNote||p.description));const links=node('div',null,'download-links');for(const d of p.downloads||[]){const a=node('a',d.label,'primary');a.href=d.url;a.target='_blank';a.rel='noopener noreferrer';links.append(a)}box.append(links);if(!(p.downloads||[]).length)box.append(node('p','İndirme henüz hazır değil.','notice'));if(p.type!=='data')box.append(node('p','EXE dosyasını açın; ZIP paketini önce çıkarıp içindeki uygulamayı çalıştırın. Mac paketleri Apple noter onaylı değildir; işletim sistemi ilk açılışta onay isteyebilir.','notice'));}
+let outlookInstaller;
+async function refreshOutlookInstaller(link) {
+  const repo = 'shtseymen-eng/outlook-firma-rehberi';
+  try {
+    outlookInstaller ??= fetch('https://api.github.com/repos/' + repo + '/releases/latest')
+      .then(response => {
+        if (!response.ok) throw new Error('Release unavailable');
+        return response.json();
+      });
+    const release = await outlookInstaller;
+    const setup = release.assets.find(asset =>
+      /^OutlookFirmaRehberi_.*_Setup\.exe$/i.test(asset.name) &&
+      asset.browser_download_url.startsWith('https://github.com/' + repo + '/releases/download/')
+    );
+    if (setup) {
+      link.href = setup.browser_download_url;
+      link.textContent = 'Windows kurulumunu indir · ' + release.tag_name;
+    }
+  } catch {
+    outlookInstaller = undefined;
+  }
+}
+function renderDownloads(p){const box=$('downloads');box.replaceChildren(node('h2',p.name),node('p',p.desktopNote||p.description));const links=node('div',null,'download-links');for(const d of p.downloads||[]){const a=node('a',d.label,'primary');a.href=d.url;a.target='_blank';a.rel='noopener noreferrer';links.append(a);if(p.id==='outlook' && d.kind==='public-download' && d.url.endsWith('.exe')) refreshOutlookInstaller(a)}box.append(links);if(!(p.downloads||[]).length)box.append(node('p','İndirme henüz hazır değil.','notice'));if(p.type!=='data')box.append(node('p','EXE dosyasını açın; ZIP paketini önce çıkarıp içindeki uygulamayı çalıştırın. Mac paketleri Apple noter onaylı değildir; işletim sistemi ilk açılışta onay isteyebilir.','notice'));}
 $('desktopOpen').onclick=()=>{const p=programs.find(p=>p.id===active);if(!p?.downloads?.length)return;renderDownloads(p);$('downloads').hidden=false;$('downloads').scrollIntoView({behavior:'smooth',block:'start'});};
 $('home').onclick=showHome;$('search').oninput=cards;for(const b of document.querySelectorAll('.filter'))b.onclick=()=>{filter=b.dataset.type;for(const f of document.querySelectorAll('.filter')){f.classList.toggle('active',f===b);f.setAttribute('aria-pressed',String(f===b))}cards()};nav();cards();
 </script></body></html>
